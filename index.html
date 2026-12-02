@@ -107,6 +107,19 @@
   .steps { white-space: pre-wrap; margin: 0; font-size: .92rem; }
   .r-actions { display: flex; gap: 8px; margin-top: 16px; }
 
+  /* Konto */
+  #accountBox { max-width: 460px; }
+  .seg { display: flex; gap: 6px; margin-bottom: 4px; }
+  .seg .pill { flex: 1; text-align: center; padding: 9px 12px; }
+  .msg { margin-top: 14px; padding: 10px 14px; border-radius: 10px; font-size: .9rem; background: var(--sage-soft); color: var(--sage); font-weight: 600; }
+  .msg.err { background: #fdecea; color: #b3261e; }
+  @media (prefers-color-scheme: dark) { .msg.err { background: #3b2220; color: #f2a29b; } }
+  .linkbtn { background: none; border: none; color: var(--accent); font: inherit; font-size: .88rem; cursor: pointer; padding: 6px 0; margin-top: 8px; text-decoration: underline; }
+  .who { display: flex; align-items: center; gap: 14px; }
+  .avatar { width: 54px; height: 54px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-family: var(--serif); font-size: 1.5rem; font-weight: 700; flex: none; }
+  .who h3 { font-size: 1.2rem; overflow-wrap: anywhere; }
+  .who p { margin: 2px 0 0; color: var(--muted); font-size: .88rem; overflow-wrap: anywhere; }
+
   /* Rückfrage-Dialog */
   .dlg { position: fixed; inset: 0; z-index: 90; background: rgba(20,12,6,.5); display: flex; align-items: center; justify-content: center; padding: 20px; }
   .dlg[hidden] { display: none; }
@@ -209,6 +222,7 @@
       <button data-tab="recipes" class="active"><span class="ico">📖</span>Rezepte</button>
       <button data-tab="plan"><span class="ico">📅</span>Wochenplan</button>
       <button data-tab="shop"><span class="ico">🛒</span>Einkauf</button>
+      <button data-tab="account"><span class="ico">👤</span>Konto</button>
       <button data-tab="data"><span class="ico">💾</span>Daten</button>
     </nav>
   </div>
@@ -315,6 +329,14 @@
       <div class="bar"><div id="shopBar"></div></div>
     </div>
     <div class="shop-card"><ul class="shop-list" id="shopList"></ul></div>
+  </section>
+
+  <!-- KONTO -->
+  <section id="account">
+    <div class="section-head">
+      <div><h2>Konto</h2><p class="sub">Optional. Die App funktioniert auch ohne Konto.</p></div>
+    </div>
+    <div id="accountBox"></div>
   </section>
 
   <!-- DATEN -->
@@ -444,6 +466,7 @@
     if (name === "shop") renderShop();
     if (name === "plan") renderPlan();
     if (name === "data") renderData();
+    if (name === "account") renderAccount();
     window.scrollTo({ top: 0 });
   }
   document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
@@ -939,6 +962,167 @@
     e.target.value = "";
   });
 
+  // Konto (Supabase: Anmeldung). Der öffentliche Schlüssel darf in der Seite stehen.
+  const SB_URL = "https://oplwoyoomciderkqcpqd.supabase.co";
+  const SB_KEY = "sb_publishable_c0rvMfyGSIW_H9mXKBCztQ_0VcCFXjg";
+  let sb = null, sbUser = null, sbName = "", authMode = "login", recovering = false, authBusy = false, authMsg = null, sbState = "loading";
+
+  function loadSupabase() {
+    if (window.supabase) return Promise.resolve();
+    return new Promise((res, rej) => {
+      const s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
+      s.onload = res; s.onerror = () => rej(new Error("load"));
+      document.head.appendChild(s);
+    });
+  }
+  async function loadProfile() {
+    sbName = "";
+    if (!sb || !sbUser) return;
+    sbName = (sbUser.user_metadata && sbUser.user_metadata.username) || "";
+    try {
+      const { data } = await sb.from("profiles").select("username").eq("id", sbUser.id).maybeSingle();
+      if (data && data.username) sbName = data.username;
+    } catch (e) {}
+  }
+  async function initAuth() {
+    try {
+      await loadSupabase();
+      sb = window.supabase.createClient(SB_URL, SB_KEY);
+      sbState = "ready";
+      sb.auth.onAuthStateChange((event, session) => {
+        sbUser = session ? session.user : null;
+        if (event === "PASSWORD_RECOVERY") { recovering = true; authMsg = null; showTab("account"); }
+        setTimeout(async () => { await loadProfile(); renderAccount(); }, 0); // nicht direkt im Callback abfragen
+      });
+    } catch (e) { sb = null; sbState = "error"; renderAccount(); }
+  }
+
+  const authErr = (e) => {
+    const m = (e && e.message) || String(e);
+    if (/invalid login/i.test(m)) return "E-Mail oder Passwort stimmt nicht.";
+    if (/not confirmed/i.test(m)) return "Bitte bestätige zuerst den Link in deiner E-Mail.";
+    if (/already registered|already been registered/i.test(m)) return "Diese E-Mail ist schon registriert. Melde dich an.";
+    if (/rate limit|too many|security purposes/i.test(m)) return "Zu viele Versuche. Bitte warte kurz und versuche es erneut.";
+    if (/database error saving/i.test(m)) return "Der Benutzername ist vergeben oder ungültig. Wähle einen anderen.";
+    if (/password/i.test(m)) return "Das Passwort ist zu schwach oder ungültig (mindestens 8 Zeichen).";
+    if (/fetch|network|failed to/i.test(m)) return "Keine Verbindung zum Konto-Dienst. Prüfe dein Internet.";
+    return "Das hat nicht geklappt: " + m;
+  };
+  // Meldung anzeigen, ohne die Eingabefelder zu leeren (rerender nur beim Wechsel der Ansicht)
+  const setMsg = (text, err, rerender) => {
+    authMsg = text ? { text, err: !!err } : null;
+    const host = $("#accountBox .panel");
+    if (rerender || !host) { renderAccount(); return; }
+    let el = host.querySelector(".msg");
+    if (!authMsg) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement("div"); el.setAttribute("role", "status"); host.appendChild(el); }
+    el.className = "msg" + (authMsg.err ? " err" : "");
+    el.textContent = authMsg.text;
+  };
+
+  function renderAccount() {
+    const box = $("#accountBox"); if (!box) return;
+    const msg = authMsg ? `<div class="msg${authMsg.err ? " err" : ""}" role="status">${esc(authMsg.text)}</div>` : "";
+    if (!sb) {
+      box.innerHTML = `<div class="empty-state"><span class="big">${sbState === "loading" ? "⏳" : "📡"}</span>${sbState === "loading" ? "Konto-Dienst wird geladen …" : "Der Konto-Dienst ist gerade nicht erreichbar. Prüfe dein Internet, einen Werbeblocker oder VPN und lade die Seite neu."}</div>`;
+      return;
+    }
+    if (recovering && sbUser) {
+      box.innerHTML = `<form class="panel" id="newPwForm">
+        <h3>Neues Passwort festlegen</h3>
+        <label for="npw">Neues Passwort</label><input id="npw" type="password" autocomplete="new-password" minlength="8" required>
+        <p class="hint">Mindestens 8 Zeichen.</p>
+        <div class="actions"><button class="btn" type="submit" ${authBusy ? "disabled" : ""}>Passwort speichern</button></div>${msg}</form>`;
+      return;
+    }
+    if (sbUser) {
+      const name = sbName || (sbUser.email || "").split("@")[0] || "Koch";
+      box.innerHTML = `<div class="panel">
+        <div class="who"><div class="avatar">${esc(name.charAt(0).toUpperCase())}</div>
+        <div><h3>Hallo, ${esc(name)} 👋</h3><p>${esc(sbUser.email || "")}</p></div></div>
+        <p class="hint" style="margin-top:14px">Du bist angemeldet. Das Teilen und Entdecken von Rezepten folgt als Nächstes.</p>
+        <div class="actions"><button class="btn ghost" id="logoutBtn" type="button">Abmelden</button></div>${msg}</div>`;
+      return;
+    }
+    const signup = authMode === "signup";
+    box.innerHTML = `<form class="panel" id="authForm" novalidate>
+      <div class="seg">
+        <button type="button" class="pill${!signup ? " on" : ""}" data-mode="login">Anmelden</button>
+        <button type="button" class="pill${signup ? " on" : ""}" data-mode="signup">Konto erstellen</button>
+      </div>
+      ${signup ? `<label for="aUser">Benutzername</label><input id="aUser" autocomplete="nickname" maxlength="24" autocapitalize="none" placeholder="z. B. koch_anna"><p class="hint">3 bis 24 Zeichen: Buchstaben, Zahlen, _ . -</p>` : ""}
+      <label for="aMail">E-Mail</label><input id="aMail" type="email" autocomplete="email" inputmode="email" autocapitalize="none">
+      <label for="aPw">Passwort</label><input id="aPw" type="password" autocomplete="${signup ? "new-password" : "current-password"}">
+      ${signup ? `<p class="hint">Mindestens 8 Zeichen.</p>` : ""}
+      <div class="actions"><button class="btn" type="submit" ${authBusy ? "disabled" : ""}>${signup ? "Konto erstellen" : "Anmelden"}</button></div>
+      ${!signup ? `<button type="button" class="linkbtn" id="forgotBtn">Passwort vergessen?</button>` : ""}
+      ${msg}
+    </form>`;
+  }
+
+  $("#accountBox").addEventListener("click", async e => {
+    const mode = e.target.closest("[data-mode]");
+    if (mode) { authMode = mode.dataset.mode; authMsg = null; setMsg(null, false, true); return; }
+    if (e.target.id === "logoutBtn") {
+      try { await sb.auth.signOut(); toast("Abgemeldet"); } catch (err) { setMsg(authErr(err), true); }
+    }
+    if (e.target.id === "forgotBtn") {
+      const mail = ($("#aMail").value || "").trim();
+      if (!mail) { setMsg("Gib oben deine E-Mail ein, dann schicken wir dir einen Link.", true); return; }
+      try {
+        const opts = /^https?:$/.test(location.protocol) ? { redirectTo: location.origin + location.pathname } : {};
+        const { error } = await sb.auth.resetPasswordForEmail(mail, opts);
+        if (error) throw error;
+        setMsg("Wenn die E-Mail bekannt ist, haben wir dir einen Link zum Zurücksetzen geschickt.");
+      } catch (err) { setMsg(authErr(err), true); }
+    }
+  });
+
+  $("#accountBox").addEventListener("submit", async e => {
+    e.preventDefault();
+    if (authBusy || !sb) return;
+    const setBusy = (v) => { authBusy = v; e.target.querySelectorAll("button[type=submit]").forEach(b => b.disabled = v); };
+    try {
+      if (e.target.id === "newPwForm") {
+        const pw = $("#npw").value;
+        if (pw.length < 8) { setMsg("Das Passwort braucht mindestens 8 Zeichen.", true); return; }
+        setBusy(true);
+        const { error } = await sb.auth.updateUser({ password: pw });
+        if (error) throw error;
+        recovering = false; authBusy = false; authMsg = null; renderAccount(); toast("Passwort geändert ✓");
+        return;
+      }
+      if (e.target.id !== "authForm") return;
+      const mail = $("#aMail").value.trim(), pw = $("#aPw").value;
+      if (!/^\S+@\S+\.\S+$/.test(mail)) { setMsg("Bitte gib eine gültige E-Mail ein.", true); return; }
+      if (authMode === "login") {
+        if (!pw) { setMsg("Bitte gib dein Passwort ein.", true); return; }
+        setBusy(true);
+        const { error } = await sb.auth.signInWithPassword({ email: mail, password: pw });
+        if (error) throw error;
+        authMsg = null; toast("Angemeldet ✓");
+      } else {
+        const user = $("#aUser").value.trim();
+        if (!/^[A-Za-z0-9_.-]{3,24}$/.test(user)) { setMsg("Der Benutzername braucht 3 bis 24 Zeichen: Buchstaben, Zahlen, _ . -", true); return; }
+        if (pw.length < 8) { setMsg("Das Passwort braucht mindestens 8 Zeichen.", true); return; }
+        setBusy(true);
+        try { // Ist der Name frei? (Fehler hier ignorieren, die Datenbank prüft es ohnehin.)
+          const { data, error } = await sb.from("profiles").select("id").eq("username", user).limit(1);
+          if (!error && data && data.length) { setBusy(false); setMsg("Dieser Benutzername ist schon vergeben.", true); return; }
+        } catch (err) {}
+        const opts = { data: { username: user } };
+        if (/^https?:$/.test(location.protocol)) opts.emailRedirectTo = location.origin + location.pathname;
+        const { data, error } = await sb.auth.signUp({ email: mail, password: pw, options: opts });
+        if (error) throw error;
+        if (data.user && data.user.identities && data.user.identities.length === 0) { setBusy(false); setMsg("Diese E-Mail ist schon registriert. Melde dich an.", true); return; }
+        if (data.session) { authMsg = null; toast("Konto erstellt ✓"); }
+        else { authMode = "login"; authBusy = false; setMsg("Fast geschafft! Wir haben dir eine E-Mail geschickt. Tippe darin auf den Bestätigungslink und melde dich danach an.", false, true); return; }
+      }
+    } catch (err) { setBusy(false); setMsg(authErr(err), true); return; }
+    authBusy = false;
+  });
+
   // Willkommens-Slides
   const intro = $("#intro"), slides = $("#slides"), dots = [...document.querySelectorAll("#dots i")];
   const slideCount = dots.length;
@@ -969,7 +1153,7 @@
   });
   window.addEventListener("resize", () => { if (!intro.hidden) slides.scrollLeft = curSlide * slides.clientWidth; });
 
-  renderRecipes(); renderPlan(); renderShop(); renderData();
+  renderRecipes(); renderPlan(); renderShop(); renderData(); renderAccount(); initAuth();
   let seenIntro = false;
   try { seenIntro = localStorage.getItem(INTRO_KEY) === "1"; } catch (e) {}
   if (!seenIntro) openIntro();
