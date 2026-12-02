@@ -105,7 +105,28 @@
   .ings li { padding: 6px 0; border-bottom: 1px solid var(--line); font-size: .92rem; }
   .ings li:last-child { border: none; }
   .steps { white-space: pre-wrap; margin: 0; font-size: .92rem; }
-  .r-actions { display: flex; gap: 8px; margin-top: 16px; }
+  .r-actions { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+
+  /* Entdecken (Feed) */
+  #feed { display: flex; flex-direction: column; gap: 18px; max-width: 520px; margin: 0 auto; }
+  .fcard { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column; min-height: min(68vh, 560px); }
+  .fart { flex: 1; min-height: 170px; display: grid; place-items: center; font-size: 5.4rem; background: linear-gradient(160deg, hsl(var(--hue) 80% 92%), hsl(var(--hue) 65% 80%)); }
+  @media (prefers-color-scheme: dark) { .fart { background: linear-gradient(160deg, hsl(var(--hue) 30% 26%), hsl(var(--hue) 32% 16%)); } }
+  .fbody { padding: 18px 20px 20px; }
+  .fchips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .fchip { background: hsl(var(--hue) 70% 93%); color: hsl(var(--hue) 45% 28%); padding: 2px 10px; border-radius: 999px; font-weight: 600; font-size: .78rem; }
+  @media (prefers-color-scheme: dark) { .fchip { background: hsl(var(--hue) 25% 24%); color: hsl(var(--hue) 60% 82%); } }
+  .fchip.mine { background: var(--sage-soft); color: var(--sage); }
+  .fcard h3 { font-size: 1.55rem; line-height: 1.2; overflow-wrap: anywhere; }
+  .fauthor { margin: 4px 0 0; color: var(--muted); font-size: .9rem; }
+  .fstats { display: flex; gap: 14px; margin-top: 8px; color: var(--muted); font-size: .85rem; }
+  .fcard details { margin-top: 12px; }
+  .fcard summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: .9rem; }
+  .fcard .rcols { margin-top: 4px; }
+  .factions { display: flex; gap: 10px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
+  .fbtn { background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; font: inherit; font-weight: 600; cursor: pointer; color: var(--ink); }
+  .fbtn.on { border-color: #e0536a; }
+  .btn:disabled.done { opacity: 1; background: var(--sage-soft); color: var(--sage); cursor: default; }
 
   /* Konto */
   #accountBox { max-width: 460px; }
@@ -222,8 +243,8 @@
       <button data-tab="recipes" class="active"><span class="ico">📖</span>Rezepte</button>
       <button data-tab="plan"><span class="ico">📅</span>Wochenplan</button>
       <button data-tab="shop"><span class="ico">🛒</span>Einkauf</button>
+      <button data-tab="discover"><span class="ico">🌍</span>Entdecken</button>
       <button data-tab="account"><span class="ico">👤</span>Konto</button>
-      <button data-tab="data"><span class="ico">💾</span>Daten</button>
     </nav>
   </div>
 </header>
@@ -331,18 +352,33 @@
     <div class="shop-card"><ul class="shop-list" id="shopList"></ul></div>
   </section>
 
+  <!-- ENTDECKEN -->
+  <section id="discover">
+    <div class="section-head">
+      <div><h2>Entdecken</h2><p class="sub">Rezepte von anderen Köchinnen und Köchen</p></div>
+      <div class="head-actions"><button class="btn ghost" id="feedRefresh" type="button">🔄 Aktualisieren</button></div>
+    </div>
+    <div id="feed"></div>
+  </section>
+
   <!-- KONTO -->
   <section id="account">
     <div class="section-head">
       <div><h2>Konto</h2><p class="sub">Optional. Die App funktioniert auch ohne Konto.</p></div>
     </div>
     <div id="accountBox"></div>
+    <div class="panel" style="max-width:460px">
+      <h3>Backup &amp; Daten</h3>
+      <p class="hint">Sichere deine Rezepte oder übertrage sie auf ein anderes Gerät.</p>
+      <div class="actions"><button class="btn ghost" id="openData" type="button">💾 Öffnen</button></div>
+    </div>
   </section>
 
   <!-- DATEN -->
   <section id="data">
     <div class="section-head">
       <div><h2>Daten</h2><p class="sub">Sichern &amp; Wiederherstellen</p></div>
+      <div class="head-actions"><button class="btn ghost" id="backToAccount" type="button">← Konto</button></div>
     </div>
     <div class="panel">
       <span class="stat" id="dataStat"></span>
@@ -392,9 +428,14 @@
       <h2>Planen &amp; einkaufen</h2>
       <p>Verteile Rezepte auf die Woche. Die Einkaufsliste entsteht dann ganz automatisch.</p>
     </div>
+    <div class="slide">
+      <div class="art">🌍</div>
+      <h2>Entdecken &amp; teilen</h2>
+      <p>Erstelle ein Konto, teile deine eigenen Rezepte und stöbere in den Rezepten anderer.</p>
+    </div>
   </div>
   <div class="intro-foot">
-    <div class="dots" id="dots"><i class="on"></i><i></i><i></i></div>
+    <div class="dots" id="dots"><i class="on"></i><i></i><i></i><i></i></div>
     <button class="btn" id="introNext" type="button">Weiter</button>
   </div>
 </div>
@@ -444,10 +485,11 @@
   }
 
   // Eigene Rückfrage (die Browser-Pop-ups werden teils blockiert)
-  function askConfirm(msg, yesLabel) {
+  function askConfirm(msg, yesLabel, danger) {
     return new Promise(resolve => {
       const dlg = $("#dlg"), yes = $("#dlgYes"), no = $("#dlgNo");
       $("#dlgMsg").textContent = msg; yes.textContent = yesLabel || "OK";
+      yes.className = "btn" + (danger === false ? "" : " warn");
       dlg.hidden = false;
       const done = (v) => {
         dlg.hidden = true;
@@ -461,12 +503,14 @@
 
   // Tabs
   function showTab(name) {
-    document.querySelectorAll("nav button").forEach(x => x.classList.toggle("active", x.dataset.tab === name));
+    const navName = name === "data" ? "account" : name; // „Daten“ gehört zum Konto
+    document.querySelectorAll("nav button").forEach(x => x.classList.toggle("active", x.dataset.tab === navName));
     document.querySelectorAll("main section").forEach(s => s.classList.toggle("active", s.id === name));
     if (name === "shop") renderShop();
     if (name === "plan") renderPlan();
     if (name === "data") renderData();
     if (name === "account") renderAccount();
+    if (name === "discover") loadFeed();
     window.scrollTo({ top: 0 });
   }
   document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
@@ -756,6 +800,7 @@
       el.innerHTML = `<div class="empty-state"><span class="big">${state.recipes.length ? "🔍" : "👩‍🍳"}</span>${state.recipes.length ? "Keine Treffer." : "Noch keine Rezepte. Lege oben dein erstes an."}</div>`;
       return;
     }
+    const openSet = new Set([...el.querySelectorAll("details.rrow[open]")].map(d => d.dataset.rid)); // geöffnete Zeilen merken
     // Nach Kategorie gruppieren, Kategorien in fester Reihenfolge
     const order = Object.keys(CAT);
     const groups = {};
@@ -773,9 +818,9 @@
           ${groups[c].map(r => {
             const ings = r.ing.split("\n").filter(l => l.trim());
             return `
-            <details class="rrow">
+            <details class="rrow" data-rid="${esc(r.id)}"${openSet.has(r.id) ? " open" : ""}>
               <summary>
-                <span class="rname">${esc(r.name)}</span>
+                <span class="rname">${esc(r.name)}${r.sharedId ? ' <span title="Veröffentlicht">🌍</span>' : ""}</span>
                 <span class="rmeta"><span>👥 ${r.serv}</span><span>🧾 ${ings.length}</span></span>
                 <span class="chev" aria-hidden="true">›</span>
               </summary>
@@ -790,6 +835,9 @@
                 <div class="r-actions">
                   <button class="btn ghost small" data-edit="${r.id}">✏️ Bearbeiten</button>
                   <button class="btn ghost small danger" data-del="${r.id}">🗑️ Löschen</button>
+                  ${r.sharedId
+                    ? `<button class="btn ghost small" data-upd="${r.id}">🔄 Aktualisieren</button><button class="btn ghost small" data-unshare="${r.id}">↩️ Zurückziehen</button>`
+                    : `<button class="btn ghost small" data-share="${r.id}">🌍 Teilen</button>`}
                 </div>
               </div>
             </details>`;
@@ -801,6 +849,9 @@
 
   $("#recipeList").addEventListener("click", e => {
     const btn = e.target.closest("button"); if (!btn) return;
+    if (btn.dataset.share) { shareRecipe(btn.dataset.share); return; }
+    if (btn.dataset.upd) { updateShared(btn.dataset.upd); return; }
+    if (btn.dataset.unshare) { unshareRecipe(btn.dataset.unshare); return; }
     const ed = btn.dataset.edit, del = btn.dataset.del;
     if (ed) {
       const r = state.recipes.find(x => x.id === ed);
@@ -993,9 +1044,9 @@
       sb.auth.onAuthStateChange((event, session) => {
         sbUser = session ? session.user : null;
         if (event === "PASSWORD_RECOVERY") { recovering = true; authMsg = null; showTab("account"); }
-        setTimeout(async () => { await loadProfile(); renderAccount(); }, 0); // nicht direkt im Callback abfragen
+        setTimeout(async () => { await loadProfile(); renderAccount(); feedStale(); }, 0); // nicht direkt im Callback abfragen
       });
-    } catch (e) { sb = null; sbState = "error"; renderAccount(); }
+    } catch (e) { sb = null; sbState = "error"; renderAccount(); renderFeed(); }
   }
 
   const authErr = (e) => {
@@ -1041,7 +1092,7 @@
       box.innerHTML = `<div class="panel">
         <div class="who"><div class="avatar">${esc(name.charAt(0).toUpperCase())}</div>
         <div><h3>Hallo, ${esc(name)} 👋</h3><p>${esc(sbUser.email || "")}</p></div></div>
-        <p class="hint" style="margin-top:14px">Du bist angemeldet. Das Teilen und Entdecken von Rezepten folgt als Nächstes.</p>
+        <p class="hint" style="margin-top:14px">Du bist angemeldet. Teile eigene Rezepte mit „🌍 Teilen“ in deiner Rezeptliste und stöbere im Tab „Entdecken“.</p>
         <div class="actions"><button class="btn ghost" id="logoutBtn" type="button">Abmelden</button></div>${msg}</div>`;
       return;
     }
@@ -1122,6 +1173,170 @@
     } catch (err) { setBusy(false); setMsg(authErr(err), true); return; }
     authBusy = false;
   });
+
+  // Teilen & Entdecken
+  const dbErr = (e) => {
+    const m = (e && e.message) || String(e), c = e && e.code;
+    if (c === "42P01" || /does not exist|schema cache/i.test(m)) return "Die Datenbank ist noch nicht eingerichtet (SQL-Skript fehlt).";
+    if (/row-level security|permission denied/i.test(m)) return "Dafür fehlt die Berechtigung.";
+    if (/check constraint/i.test(m)) return "Ein Feld ist leer oder zu lang.";
+    if (/foreign key/i.test(m)) return "Dein Profil fehlt. Erstelle das Konto neu oder melde dich ab und wieder an.";
+    if (/jwt|expired/i.test(m)) return "Bitte melde dich neu an.";
+    if (/fetch|network|failed to/i.test(m)) return "Keine Verbindung. Prüfe dein Internet.";
+    return "Das hat nicht geklappt: " + m;
+  };
+  function requireLogin() {
+    if (!sb) { toast("Der Konto-Dienst ist nicht erreichbar."); return false; }
+    if (!sbUser) { toast("Melde dich zuerst an."); showTab("account"); return false; }
+    return true;
+  }
+  const sharedRow = (r) => ({ name: r.name, serv: r.serv, cat: r.cat, ing: r.ing, steps: r.steps || "" });
+  function checkShareable(r) {
+    if (!r.ing || !r.ing.trim()) { toast("Das Rezept braucht mindestens eine Zutat."); return false; }
+    if (r.name.length > 120 || r.ing.length > 4000 || (r.steps || "").length > 8000) { toast("Das Rezept ist zu lang zum Teilen."); return false; }
+    return true;
+  }
+
+  async function shareRecipe(id) {
+    if (!requireLogin()) return;
+    const r = state.recipes.find(x => x.id === id); if (!r || !checkShareable(r)) return;
+    const ok = await askConfirm(`„${r.name}“ für alle sichtbar veröffentlichen? Dein Benutzername wird angezeigt. Teile nur Rezepte, die du selbst geschrieben hast oder die frei geteilt werden dürfen.`, "Veröffentlichen", false);
+    if (!ok) return;
+    const { data, error } = await sb.from("shared_recipes").insert(sharedRow(r)).select("id").single();
+    if (error) { toast(dbErr(error)); return; }
+    r.sharedId = data.id; save(); renderRecipes(); feedState = "idle"; toast("Veröffentlicht 🌍");
+  }
+  async function updateShared(id) {
+    if (!requireLogin()) return;
+    const r = state.recipes.find(x => x.id === id); if (!r || !checkShareable(r)) return;
+    const { data, error } = await sb.from("shared_recipes").update(sharedRow(r)).eq("id", r.sharedId).select("id");
+    if (error) { toast(dbErr(error)); return; }
+    if (!data || !data.length) { delete r.sharedId; save(); renderRecipes(); toast("Dieses Rezept gehört nicht zu deinem Konto. Teile es neu."); return; }
+    feedState = "idle"; toast("Aktualisiert ✓");
+  }
+  async function unshareRecipe(id) {
+    if (!requireLogin()) return;
+    const r = state.recipes.find(x => x.id === id); if (!r) return;
+    const ok = await askConfirm(`„${r.name}“ nicht mehr öffentlich zeigen?`, "Zurückziehen");
+    if (!ok) return;
+    const { data, error } = await sb.from("shared_recipes").delete().eq("id", r.sharedId).select("id");
+    if (error) { toast(dbErr(error)); return; }
+    const owned = data && data.length;
+    delete r.sharedId; save(); renderRecipes(); feedState = "idle";
+    toast(owned ? "Zurückgezogen ✓" : "Dieses Rezept gehört nicht zu deinem Konto.");
+  }
+
+  let feed = [], feedState = "idle", feedError = "";
+  const likeBusy = new Set();
+  const asObj = (p) => Array.isArray(p) ? p[0] : p;
+  function ago(iso) {
+    const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+    if (s < 60) return "gerade eben";
+    if (s < 3600) return `vor ${Math.floor(s / 60)} Min.`;
+    if (s < 86400) return `vor ${Math.floor(s / 3600)} Std.`;
+    if (s < 86400 * 7) { const d = Math.floor(s / 86400); return `vor ${d} ${d === 1 ? "Tag" : "Tagen"}`; }
+    return new Date(iso).toLocaleDateString("de-DE");
+  }
+  function feedStale() {
+    feedState = "idle";
+    if ($("#discover").classList.contains("active")) loadFeed();
+  }
+  async function loadFeed(force) {
+    if (!sb) { renderFeed(); return; }
+    if (feedState === "loading") return;
+    if (feedState === "ready" && !force) { renderFeed(); return; }
+    feedState = "loading"; renderFeed();
+    try {
+      const { data, error } = await sb.from("shared_recipes")
+        .select("id,user_id,name,serv,cat,ing,steps,created_at,profiles(username)")
+        .order("created_at", { ascending: false }).limit(50);
+      if (error) throw error;
+      const ids = data.map(r => r.id);
+      let likes = [];
+      if (ids.length) {
+        const lr = await sb.from("likes").select("recipe_id,user_id").in("recipe_id", ids);
+        if (lr.error) throw lr.error;
+        likes = lr.data || [];
+      }
+      feed = data.map(r => ({
+        ...r, author: (asObj(r.profiles) || {}).username || "unbekannt",
+        likes: likes.filter(l => l.recipe_id === r.id).length,
+        liked: !!sbUser && likes.some(l => l.recipe_id === r.id && l.user_id === sbUser.id)
+      }));
+      feedState = "ready";
+    } catch (e) { feedState = "error"; feedError = dbErr(e); }
+    renderFeed();
+  }
+
+  const likeLabel = (f) => `${f.liked ? "❤️" : "🤍"} ${f.likes}`;
+  function renderFeed() {
+    const el = $("#feed");
+    $("#feedRefresh").hidden = !sb;
+    if (!sb) {
+      el.innerHTML = `<div class="empty-state"><span class="big">${sbState === "loading" ? "⏳" : "📡"}</span>${sbState === "loading" ? "Wird geladen …" : "Der Dienst ist gerade nicht erreichbar. Prüfe dein Internet, einen Werbeblocker oder VPN und lade die Seite neu."}</div>`;
+      return;
+    }
+    if (feedState === "loading" || feedState === "idle") { el.innerHTML = `<div class="empty-state"><span class="big">⏳</span>Rezepte werden geladen …</div>`; return; }
+    if (feedState === "error") { el.innerHTML = `<div class="empty-state"><span class="big">⚠️</span>${esc(feedError)}</div>`; return; }
+    if (!feed.length) { el.innerHTML = `<div class="empty-state"><span class="big">🌍</span>Noch hat niemand ein Rezept geteilt. Sei die erste Person! Tippe in deiner Rezeptliste bei einem Rezept auf „🌍 Teilen“.</div>`; return; }
+    el.innerHTML = feed.map(f => {
+      const ci = catInfo(f.cat), ings = f.ing.split("\n").filter(l => l.trim());
+      const mine = !!sbUser && f.user_id === sbUser.id;
+      const saved = state.recipes.some(r => r.srcId === f.id);
+      return `
+      <article class="fcard" style="--hue:${ci.h}" data-fid="${esc(f.id)}">
+        <div class="fart"><span>${ci.e}</span></div>
+        <div class="fbody">
+          <div class="fchips"><span class="fchip">${esc(f.cat)}</span>${mine ? '<span class="fchip mine">Von dir</span>' : ""}</div>
+          <h3>${esc(f.name)}</h3>
+          <p class="fauthor">@${esc(f.author)} · ${esc(ago(f.created_at))}</p>
+          <div class="fstats"><span>👥 ${Number(f.serv) || 1} Portionen</span><span>🧾 ${ings.length} Zutaten</span></div>
+          <details>
+            <summary>Zutaten &amp; Zubereitung</summary>
+            <div class="rcols">
+              <div><h4>Zutaten</h4><ul class="ings">${ings.map(l => `<li>${esc(l)}</li>`).join("")}</ul></div>
+              ${f.steps ? `<div><h4>Zubereitung</h4><p class="steps">${esc(f.steps)}</p></div>` : ""}
+            </div>
+          </details>
+          <div class="factions">
+            <button class="fbtn${f.liked ? " on" : ""}" data-like="${esc(f.id)}" type="button">${likeLabel(f)}</button>
+            ${mine ? "" : `<button class="btn small${saved ? " done" : ""}" data-adopt="${esc(f.id)}" type="button" ${saved ? "disabled" : ""}>${saved ? "✓ Gespeichert" : "➕ In meine Rezepte"}</button>`}
+          </div>
+        </div>
+      </article>`;
+    }).join("");
+  }
+
+  async function toggleLike(id) {
+    if (!requireLogin()) return;
+    const f = feed.find(x => x.id === id); if (!f || likeBusy.has(id)) return;
+    likeBusy.add(id);
+    const paint = () => { const b = document.querySelector(`[data-like="${CSS.escape(id)}"]`); if (b) { b.textContent = likeLabel(f); b.classList.toggle("on", f.liked); } };
+    const want = !f.liked;
+    f.liked = want; f.likes += want ? 1 : -1; paint();
+    const res = want ? await sb.from("likes").insert({ recipe_id: id })
+                     : await sb.from("likes").delete().eq("recipe_id", id).eq("user_id", sbUser.id);
+    if (res.error && res.error.code !== "23505") { f.liked = !want; f.likes += want ? -1 : 1; paint(); toast(dbErr(res.error)); }
+    likeBusy.delete(id);
+  }
+  function adoptRecipe(id) {
+    const f = feed.find(x => x.id === id); if (!f) return;
+    if (state.recipes.some(r => r.srcId === id)) { toast("Schon in deinen Rezepten."); return; }
+    const credit = `Rezept von @${f.author} (Rezept-Werkstatt)`;
+    state.recipes.push({
+      id: uid(), srcId: id, name: f.name, serv: Math.max(1, Number(f.serv) || 1),
+      cat: CAT[f.cat] ? f.cat : "Hauptgericht", ing: f.ing, steps: (f.steps ? f.steps + "\n\n" : "") + credit
+    });
+    save(); renderRecipes(); renderFeed(); toast("In deine Rezepte übernommen ✓");
+  }
+  $("#feed").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.like) toggleLike(b.dataset.like);
+    if (b.dataset.adopt) adoptRecipe(b.dataset.adopt);
+  });
+  $("#feedRefresh").addEventListener("click", () => loadFeed(true));
+  $("#openData").addEventListener("click", () => showTab("data"));
+  $("#backToAccount").addEventListener("click", () => showTab("account"));
 
   // Willkommens-Slides
   const intro = $("#intro"), slides = $("#slides"), dots = [...document.querySelectorAll("#dots i")];
