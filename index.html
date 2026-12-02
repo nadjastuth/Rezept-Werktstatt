@@ -79,27 +79,58 @@
   .pill:hover { border-color: var(--accent); }
   .pill.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
 
-  /* Rezeptkarten */
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; align-items: start; }
-  .recipe { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; border-top: 4px solid hsl(var(--hue) 55% 55%); }
-  .r-top { display: flex; gap: 12px; align-items: flex-start; }
-  .r-emoji { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 1.5rem; background: hsl(var(--hue) 70% 94%); }
-  @media (prefers-color-scheme: dark) { .r-emoji { background: hsl(var(--hue) 25% 22%); } }
-  .recipe h3 { font-size: 1.12rem; line-height: 1.25; }
-  .meta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; font-size: .8rem; color: var(--muted); align-items: center; }
-  .chip { background: hsl(var(--hue) 70% 94%); color: hsl(var(--hue) 45% 30%); padding: 2px 10px; border-radius: 999px; font-weight: 600; }
-  @media (prefers-color-scheme: dark) { .chip { background: hsl(var(--hue) 25% 24%); color: hsl(var(--hue) 60% 80%); } }
-  .recipe details { margin-top: 14px; border-top: 1px dashed var(--line); padding-top: 10px; }
-  .recipe summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: .9rem; list-style: none; }
-  .recipe summary::-webkit-details-marker { display: none; }
-  .recipe summary::before { content: "▸ "; }
-  .recipe details[open] summary::before { content: "▾ "; }
-  .recipe h4 { margin: 14px 0 6px; font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  /* Rezeptliste: nach Kategorie gruppiert */
+  #recipeList { display: flex; flex-direction: column; gap: 26px; }
+  .group-head { display: flex; align-items: center; gap: 10px; margin: 0 4px 10px; }
+  .g-emoji { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 1.15rem; background: hsl(var(--hue) 70% 94%); }
+  @media (prefers-color-scheme: dark) { .g-emoji { background: hsl(var(--hue) 25% 22%); } }
+  .group-head h3 { font-size: 1.15rem; }
+  .g-count { font-size: .78rem; font-weight: 600; color: var(--muted); background: var(--line); border-radius: 999px; padding: 1px 10px; }
+  .group-list { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; border-left: 4px solid hsl(var(--hue) 55% 55%); }
+  .rrow { border-bottom: 1px solid var(--line); }
+  .rrow:last-child { border-bottom: none; }
+  .rrow summary { display: flex; align-items: center; gap: 12px; padding: 14px 16px; cursor: pointer; list-style: none; }
+  .rrow summary::-webkit-details-marker { display: none; }
+  .rrow summary:hover { background: var(--bg); }
+  .rname { flex: 1; font-weight: 600; line-height: 1.3; }
+  .rmeta { display: flex; gap: 12px; font-size: .8rem; color: var(--muted); white-space: nowrap; }
+  .chev { color: var(--muted); font-size: 1.4rem; line-height: 1; transition: transform .15s; }
+  .rrow[open] .chev { transform: rotate(90deg); color: var(--accent); }
+  .rrow[open] summary { background: var(--bg); }
+  .rbody { padding: 4px 16px 16px; }
+  .rcols { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px 28px; }
+  @media (max-width: 700px) { .rcols { grid-template-columns: 1fr; } .rmeta span:last-child { display: none; } }
+  .rbody h4 { margin: 12px 0 6px; font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
   .ings { list-style: none; margin: 0; padding: 0; }
-  .ings li { padding: 5px 0; border-bottom: 1px solid var(--line); font-size: .92rem; }
+  .ings li { padding: 6px 0; border-bottom: 1px solid var(--line); font-size: .92rem; }
   .ings li:last-child { border: none; }
   .steps { white-space: pre-wrap; margin: 0; font-size: .92rem; }
-  .r-actions { display: flex; gap: 8px; margin-top: 14px; }
+  .r-actions { display: flex; gap: 8px; margin-top: 16px; }
+
+  /* Rückfrage-Dialog */
+  .dlg { position: fixed; inset: 0; z-index: 90; background: rgba(20,12,6,.5); display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .dlg[hidden] { display: none; }
+  .dlg-box { background: var(--surface); border-radius: var(--radius); padding: 22px; width: 100%; max-width: 360px; box-shadow: 0 20px 50px rgba(0,0,0,.3); }
+  .dlg-box p { margin: 0 0 18px; font-size: 1.05rem; font-weight: 600; font-family: var(--serif); }
+  .dlg-box .actions { margin: 0; justify-content: flex-end; }
+  .btn.warn { background: #b3261e; }
+  .btn.warn:hover { background: #8f1d17; }
+
+  /* Willkommens-Slides */
+  .intro { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; flex-direction: column; }
+  .intro[hidden] { display: none; }
+  .intro-skip { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 16px; z-index: 2; background: none; border: none; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; padding: 8px 10px; }
+  .slides { flex: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .slides::-webkit-scrollbar { display: none; }
+  .slide { flex: none; width: 100%; scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 60px 32px 20px; }
+  .slide .art { width: 150px; height: 150px; border-radius: 44px; background: var(--accent-soft); display: grid; place-items: center; font-size: 4.6rem; margin-bottom: 28px; box-shadow: var(--shadow); }
+  .slide h2 { font-size: 2rem; margin-bottom: 10px; }
+  .slide p { margin: 0; color: var(--muted); max-width: 340px; font-size: 1.02rem; }
+  .intro-foot { padding: 12px 24px calc(28px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 18px; }
+  .dots { display: flex; gap: 8px; }
+  .dots i { width: 8px; height: 8px; border-radius: 99px; background: var(--line); transition: width .2s, background .2s; }
+  .dots i.on { width: 26px; background: var(--accent); }
+  .intro-foot .btn { width: 100%; max-width: 340px; padding: 14px; font-size: 1rem; }
 
   .empty-state { text-align: center; color: var(--muted); padding: 44px 16px; background: var(--surface); border: 1px dashed var(--line); border-radius: var(--radius); }
   .empty-state .big { font-size: 2.4rem; display: block; margin-bottom: 6px; }
@@ -255,7 +286,7 @@
       <div class="search"><span>🔍</span><input id="search" type="search" placeholder="Rezepte oder Zutaten suchen …"></div>
       <div class="pills" id="catChips"></div>
     </div>
-    <div id="recipeList" class="grid"></div>
+    <div id="recipeList"></div>
   </section>
 
   <!-- WOCHENPLAN -->
@@ -300,10 +331,51 @@
         <input type="file" id="importFile" accept="application/json" style="display:none">
       </div>
     </div>
+    <div class="panel">
+      <h3>Willkommens-Slides</h3>
+      <p class="hint">Die kurze Einführung beim Start erscheint nur beim ersten Öffnen. Hier kannst du sie dir noch einmal ansehen.</p>
+      <div class="actions"><button class="btn ghost" id="showIntro">▶️ Slides ansehen</button></div>
+    </div>
   </section>
 
 </main>
 <div id="toast"></div>
+
+<div class="dlg" id="dlg" hidden role="dialog" aria-modal="true">
+  <div class="dlg-box">
+    <p id="dlgMsg"></p>
+    <div class="actions">
+      <button class="btn ghost" id="dlgNo" type="button">Abbrechen</button>
+      <button class="btn warn" id="dlgYes" type="button">Löschen</button>
+    </div>
+  </div>
+</div>
+
+<!-- WILLKOMMENS-SLIDES -->
+<div class="intro" id="intro" hidden role="dialog" aria-label="Willkommen">
+  <button class="intro-skip" id="introSkip" type="button">Überspringen</button>
+  <div class="slides" id="slides">
+    <div class="slide">
+      <div class="art">🍽️</div>
+      <h2>Rezept-Werkstatt</h2>
+      <p>Dein Platz für alle Lieblingsrezepte, vom Wochenplan bis zur Einkaufsliste.</p>
+    </div>
+    <div class="slide">
+      <div class="art">📖</div>
+      <h2>Rezepte sammeln</h2>
+      <p>Tippe sie ein oder lies sie aus Screenshots und Fotos aus. Sogar aus anderen Sprachen kannst du sie übersetzen.</p>
+    </div>
+    <div class="slide">
+      <div class="art">🛒</div>
+      <h2>Planen &amp; einkaufen</h2>
+      <p>Verteile Rezepte auf die Woche. Die Einkaufsliste entsteht dann ganz automatisch.</p>
+    </div>
+  </div>
+  <div class="intro-foot">
+    <div class="dots" id="dots"><i class="on"></i><i></i><i></i></div>
+    <button class="btn" id="introNext" type="button">Weiter</button>
+  </div>
+</div>
 
 <script>
 (function () {
@@ -315,13 +387,8 @@
   };
   const catInfo = (c) => CAT[c] || { e: "🍴", h: 210 };
   const KEY = "rezeptplaner-v1";
-  const SAMPLE = {
-    id: "beispiel-raffaello", name: "Raffaello Bowl (High Protein)", serv: 3, cat: "Dessert",
-    ing: ["500 g Magerquark", "200 g Protein Pudding Kokos (Lidl)", "200 g Protein Pudding White Choc (Ehrmann)",
-      "100 g Alpro Barista Kokos", "1 Päckchen Quarkfein Vanille", "9 g Allflavor Vanilla Cream",
-      "3 Raffaello", "30 g zuckerfreie weiße Schokolade"].join("\n"),
-    steps: "1. Alle Zutaten (außer Topping) gemeinsam verrühren und auf 3 Schalen verteilen.\n2. Die Schokolade schmelzen und die Bowls damit toppen.\n3. Zum Schluss noch 1 Raffaello auf jede Bowl legen.\n\nPro Portion: 400 kcal | 35 g Protein | 42 g KH | 11 g Fett (Topping eingerechnet). Gut für Meal Prep.\nIdee von @debogro auf TikTok."
-  };
+  const INTRO_KEY = "rezept-werkstatt-intro-v1";
+  const OLD_SAMPLE_ID = "beispiel-raffaello"; // frühere Beispielrezept-ID, wird beim Laden entfernt
 
   let state = load();
   let editingId = null;
@@ -330,9 +397,17 @@
   function load() {
     try {
       const s = JSON.parse(localStorage.getItem(KEY));
-      if (s && s.recipes) return Object.assign({ plan: {}, checked: {} }, s);
+      if (s && Array.isArray(s.recipes)) {
+        const st = Object.assign({ plan: {}, checked: {} }, s);
+        if (st.recipes.some(r => r.id === OLD_SAMPLE_ID)) {
+          st.recipes = st.recipes.filter(r => r.id !== OLD_SAMPLE_ID);
+          for (const d in st.plan) for (const m in st.plan[d]) if (st.plan[d][m] === OLD_SAMPLE_ID) st.plan[d][m] = "";
+          try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {}
+        }
+        return st;
+      }
     } catch (e) {}
-    return { recipes: [SAMPLE], plan: {}, checked: {} };
+    return { recipes: [], plan: {}, checked: {} };
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
 
@@ -344,6 +419,22 @@
   function toast(msg) {
     const t = $("#toast"); t.textContent = msg; t.classList.add("show");
     clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
+  }
+
+  // Eigene Rückfrage (die Browser-Pop-ups werden teils blockiert)
+  function askConfirm(msg, yesLabel) {
+    return new Promise(resolve => {
+      const dlg = $("#dlg"), yes = $("#dlgYes"), no = $("#dlgNo");
+      $("#dlgMsg").textContent = msg; yes.textContent = yesLabel || "OK";
+      dlg.hidden = false;
+      const done = (v) => {
+        dlg.hidden = true;
+        yes.removeEventListener("click", onYes); no.removeEventListener("click", onNo); dlg.removeEventListener("click", onBg);
+        resolve(v);
+      };
+      const onYes = () => done(true), onNo = () => done(false), onBg = (e) => { if (e.target === dlg) done(false); };
+      yes.addEventListener("click", onYes); no.addEventListener("click", onNo); dlg.addEventListener("click", onBg);
+    });
   }
 
   // Tabs
@@ -432,7 +523,7 @@
     if (!t) { $("#pasteText").focus(); return; }
     const r = parseRecipeText(t);
     if (!r.ing.length) {
-      alert("Ich konnte keine Zutaten erkennen. Sie sollten mit „-“ beginnen oder unter „Zutaten:“ stehen.");
+      toast("Keine Zutaten erkannt. Sie sollten mit „-“ beginnen oder unter „Zutaten:“ stehen.");
       return;
     }
     editingId = null;
@@ -639,32 +730,49 @@
       : "Noch nichts gespeichert";
     const el = $("#recipeList");
     if (!list.length) {
-      el.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><span class="big">${state.recipes.length ? "🔍" : "👩‍🍳"}</span>${state.recipes.length ? "Keine Treffer." : "Noch keine Rezepte. Lege oben dein erstes an."}</div>`;
+      el.innerHTML = `<div class="empty-state"><span class="big">${state.recipes.length ? "🔍" : "👩‍🍳"}</span>${state.recipes.length ? "Keine Treffer." : "Noch keine Rezepte. Lege oben dein erstes an."}</div>`;
       return;
     }
-    el.innerHTML = list.map(r => {
-      const ci = catInfo(r.cat);
-      const ings = r.ing.split("\n").filter(l => l.trim());
+    // Nach Kategorie gruppieren, Kategorien in fester Reihenfolge
+    const order = Object.keys(CAT);
+    const groups = {};
+    list.forEach(r => (groups[r.cat] = groups[r.cat] || []).push(r));
+    const cats = Object.keys(groups).sort((a, b) => {
+      const ia = order.indexOf(a), ib = order.indexOf(b);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b, "de");
+    });
+    el.innerHTML = cats.map(c => {
+      const ci = catInfo(c);
       return `
-      <article class="recipe" style="--hue:${ci.h}">
-        <div class="r-top">
-          <div class="r-emoji">${ci.e}</div>
-          <div>
-            <h3>${esc(r.name)}</h3>
-            <div class="meta"><span class="chip">${esc(r.cat)}</span><span>👥 ${r.serv}</span><span>🧾 ${ings.length} Zutaten</span></div>
-          </div>
+      <div class="group" style="--hue:${ci.h}">
+        <div class="group-head"><span class="g-emoji">${ci.e}</span><h3>${esc(c)}</h3><span class="g-count">${groups[c].length}</span></div>
+        <div class="group-list">
+          ${groups[c].map(r => {
+            const ings = r.ing.split("\n").filter(l => l.trim());
+            return `
+            <details class="rrow">
+              <summary>
+                <span class="rname">${esc(r.name)}</span>
+                <span class="rmeta"><span>👥 ${r.serv}</span><span>🧾 ${ings.length}</span></span>
+                <span class="chev" aria-hidden="true">›</span>
+              </summary>
+              <div class="rbody">
+                <div class="rcols">
+                  <div>
+                    <h4>Zutaten</h4>
+                    <ul class="ings">${ings.map(l => `<li>${esc(l)}</li>`).join("")}</ul>
+                  </div>
+                  ${r.steps ? `<div><h4>Zubereitung</h4><p class="steps">${esc(r.steps)}</p></div>` : ""}
+                </div>
+                <div class="r-actions">
+                  <button class="btn ghost small" data-edit="${r.id}">✏️ Bearbeiten</button>
+                  <button class="btn ghost small danger" data-del="${r.id}">🗑️ Löschen</button>
+                </div>
+              </div>
+            </details>`;
+          }).join("")}
         </div>
-        <details>
-          <summary>Rezept anzeigen</summary>
-          <h4>Zutaten</h4>
-          <ul class="ings">${ings.map(l => `<li>${esc(l)}</li>`).join("")}</ul>
-          ${r.steps ? `<h4>Zubereitung</h4><p class="steps">${esc(r.steps)}</p>` : ""}
-        </details>
-        <div class="r-actions">
-          <button class="btn ghost small" data-edit="${r.id}">✏️ Bearbeiten</button>
-          <button class="btn ghost small danger" data-del="${r.id}">🗑️ Löschen</button>
-        </div>
-      </article>`;
+      </div>`;
     }).join("");
   }
 
@@ -679,10 +787,14 @@
       $("#formTitle").textContent = "Rezept bearbeiten";
       showPanel("#formPanel");
     }
-    if (del && confirm("Rezept wirklich löschen?")) {
-      state.recipes = state.recipes.filter(x => x.id !== del);
-      for (const d in state.plan) for (const m in state.plan[d]) if (state.plan[d][m] === del) state.plan[d][m] = "";
-      save(); renderRecipes(); toast("Rezept gelöscht");
+    if (del) {
+      const r = state.recipes.find(x => x.id === del);
+      askConfirm(`„${r ? r.name : "Rezept"}“ wirklich löschen?`, "Löschen").then(ok => {
+        if (!ok) return;
+        state.recipes = state.recipes.filter(x => x.id !== del);
+        for (const d in state.plan) for (const m in state.plan[d]) if (state.plan[d][m] === del) state.plan[d][m] = "";
+        save(); renderRecipes(); renderPlan(); toast("Rezept gelöscht");
+      });
     }
   });
 
@@ -729,12 +841,14 @@
     save(); updatePlanCount();
   });
   $("#clearPlan").addEventListener("click", () => {
-    if (confirm("Den ganzen Wochenplan leeren?")) { state.plan = {}; state.checked = {}; save(); renderPlan(); toast("Plan geleert"); }
+    askConfirm("Den ganzen Wochenplan leeren?", "Leeren").then(ok => {
+      if (ok) { state.plan = {}; state.checked = {}; save(); renderPlan(); toast("Plan geleert"); }
+    });
   });
   $("#randomPlan").addEventListener("click", () => {
     const mains = state.recipes.filter(r => r.cat === "Hauptgericht");
     const pool = mains.length ? mains : state.recipes;
-    if (!pool.length) { alert("Lege zuerst ein paar Rezepte an."); return; }
+    if (!pool.length) { toast("Lege zuerst ein paar Rezepte an."); return; }
     const shuffled = pool.slice().sort(() => Math.random() - 0.5);
     DAYS.forEach((_, di) => {
       (state.plan[di] = state.plan[di] || {})[2] = shuffled[di % shuffled.length].id;
@@ -790,7 +904,12 @@
       .map(e => "- " + (fmtAmt(e) ? fmtAmt(e) + " " : "") + e.name).join("\n");
     if (!text) { toast("Nichts zu kopieren"); return; }
     try { await navigator.clipboard.writeText(text); toast("Liste kopiert ✓"); }
-    catch (err) { prompt("Zum Kopieren:", text); }
+    catch (err) {
+      const t = document.createElement("textarea"); t.value = text; t.style.cssText = "position:fixed;opacity:0";
+      document.body.appendChild(t); t.select();
+      let ok = false; try { ok = document.execCommand("copy"); } catch (e2) {}
+      t.remove(); toast(ok ? "Liste kopiert ✓" : "Kopieren nicht möglich");
+    }
   });
 
   // Daten
@@ -814,13 +933,46 @@
         state = Object.assign({ plan: {}, checked: {} }, d);
         save(); renderRecipes(); renderPlan(); renderShop(); renderData();
         toast("Import erfolgreich ✓");
-      } catch (err) { alert("Die Datei ist keine gültige Sicherung."); }
+      } catch (err) { toast("Die Datei ist keine gültige Sicherung."); }
     };
     rd.readAsText(f);
     e.target.value = "";
   });
 
+  // Willkommens-Slides
+  const intro = $("#intro"), slides = $("#slides"), dots = [...document.querySelectorAll("#dots i")];
+  const slideCount = dots.length;
+  let curSlide = 0;
+  function goSlide(i) { slides.scrollTo({ left: i * slides.clientWidth, behavior: "smooth" }); }
+  function updateSlide() {
+    curSlide = Math.max(0, Math.min(slideCount - 1, Math.round(slides.scrollLeft / (slides.clientWidth || 1))));
+    dots.forEach((d, i) => d.classList.toggle("on", i === curSlide));
+    $("#introNext").textContent = curSlide === slideCount - 1 ? "Los geht’s" : "Weiter";
+  }
+  function openIntro() {
+    intro.hidden = false; document.body.style.overflow = "hidden";
+    slides.scrollLeft = 0; updateSlide();
+  }
+  function closeIntro() {
+    intro.hidden = true; document.body.style.overflow = "";
+    try { localStorage.setItem(INTRO_KEY, "1"); } catch (e) {}
+  }
+  slides.addEventListener("scroll", updateSlide, { passive: true });
+  $("#introNext").addEventListener("click", () => { if (curSlide >= slideCount - 1) closeIntro(); else goSlide(curSlide + 1); });
+  $("#introSkip").addEventListener("click", closeIntro);
+  $("#showIntro").addEventListener("click", openIntro);
+  document.addEventListener("keydown", e => {
+    if (intro.hidden) return;
+    if (e.key === "Escape") closeIntro();
+    if (e.key === "ArrowRight" && curSlide < slideCount - 1) goSlide(curSlide + 1);
+    if (e.key === "ArrowLeft" && curSlide > 0) goSlide(curSlide - 1);
+  });
+  window.addEventListener("resize", () => { if (!intro.hidden) slides.scrollLeft = curSlide * slides.clientWidth; });
+
   renderRecipes(); renderPlan(); renderShop(); renderData();
+  let seenIntro = false;
+  try { seenIntro = localStorage.getItem(INTRO_KEY) === "1"; } catch (e) {}
+  if (!seenIntro) openIntro();
 })();
 </script>
 </body>
